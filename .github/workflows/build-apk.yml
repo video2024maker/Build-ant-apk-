@@ -1,0 +1,810 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create project structure
+        run: |
+          mkdir -p src/components src/hooks src/lib src/types
+
+      - name: Write package.json
+        run: |
+          cat > package.json << 'ENDOFFILE'
+          {
+            "name": "ant-colony",
+            "private": true,
+            "version": "0.0.0",
+            "type": "module",
+            "scripts": {
+              "dev": "vite",
+              "build": "vite build",
+              "preview": "vite preview"
+            },
+            "dependencies": {
+              "@supabase/supabase-js": "^2.57.4",
+              "lucide-react": "^0.344.0",
+              "react": "^18.3.1",
+              "react-dom": "^18.3.1"
+            },
+            "devDependencies": {
+              "@types/react": "^18.3.5",
+              "@types/react-dom": "^18.3.0",
+              "@vitejs/plugin-react": "^4.3.1",
+              "autoprefixer": "^10.4.18",
+              "postcss": "^8.4.35",
+              "tailwindcss": "^3.4.1",
+              "typescript": "^5.5.3",
+              "vite": "^5.4.2"
+            }
+          }
+          ENDOFFILE
+
+      - name: Write index.html
+        run: |
+          cat > index.html << 'ENDOFFILE'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+              <title>Ant Colony: Unlimited Growth</title>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" src="/src/main.tsx"></script>
+            </body>
+          </html>
+          ENDOFFILE
+
+      - name: Write vite.config.ts
+        run: |
+          cat > vite.config.ts << 'ENDOFFILE'
+          import { defineConfig } from 'vite';
+          import react from '@vitejs/plugin-react';
+          export default defineConfig({
+            plugins: [react()],
+            optimizeDeps: { exclude: ['lucide-react'] },
+          });
+          ENDOFFILE
+
+      - name: Write tailwind.config.js
+        run: |
+          cat > tailwind.config.js << 'ENDOFFILE'
+          export default {
+            content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+            theme: { extend: {} },
+            plugins: [],
+          };
+          ENDOFFILE
+
+      - name: Write postcss.config.js
+        run: |
+          cat > postcss.config.js << 'ENDOFFILE'
+          export default {
+            plugins: { tailwindcss: {}, autoprefixer: {} },
+          };
+          ENDOFFILE
+
+      - name: Write tsconfig files
+        run: |
+          cat > tsconfig.json << 'ENDOFFILE'
+          {
+            "files": [],
+            "references": [
+              { "path": "./tsconfig.app.json" },
+              { "path": "./tsconfig.node.json" }
+            ]
+          }
+          ENDOFFILE
+
+          cat > tsconfig.app.json << 'ENDOFFILE'
+          {
+            "compilerOptions": {
+              "target": "ES2020",
+              "useDefineForClassFields": true,
+              "lib": ["ES2020", "DOM", "DOM.Iterable"],
+              "module": "ESNext",
+              "skipLibCheck": true,
+              "moduleResolution": "bundler",
+              "allowImportingTsExtensions": true,
+              "isolatedModules": true,
+              "moduleDetection": "force",
+              "noEmit": true,
+              "jsx": "react-jsx",
+              "strict": true,
+              "noUnusedLocals": true,
+              "noUnusedParameters": true,
+              "noFallthroughCasesInSwitch": true
+            },
+            "include": ["src"]
+          }
+          ENDOFFILE
+
+          cat > tsconfig.node.json << 'ENDOFFILE'
+          {
+            "compilerOptions": {
+              "target": "ES2022",
+              "lib": ["ES2023"],
+              "module": "ESNext",
+              "skipLibCheck": true,
+              "moduleResolution": "bundler",
+              "allowImportingTsExtensions": true,
+              "isolatedModules": true,
+              "moduleDetection": "force",
+              "noEmit": true,
+              "strict": true,
+              "noUnusedLocals": true,
+              "noUnusedParameters": true,
+              "noFallthroughCasesInSwitch": true
+            },
+            "include": ["vite.config.ts"]
+          }
+          ENDOFFILE
+
+      - name: Write capacitor.config.ts
+        run: |
+          cat > capacitor.config.ts << 'ENDOFFILE'
+          import { CapacitorConfig } from '@capacitor/cli';
+          const config: CapacitorConfig = {
+            appId: 'com.antcolony.game',
+            appName: 'Ant Colony',
+            webDir: 'dist',
+            server: { androidScheme: 'https' }
+          };
+          export default config;
+          ENDOFFILE
+
+      - name: Write .env
+        run: |
+          cat > .env << 'ENDOFFILE'
+          VITE_SUPABASE_URL=https://oonbigfvnoocdqskdlpz.supabase.co
+          VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vbmJpZ2Z2bm9vY2Rxc2tkbHB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1ODU1MTYsImV4cCI6MjA4NzE2MTUxNn0.CcGZT9Qqrm9xVjazGJ0E2S21gzws4xzzLgZA4TZF3tA
+          ENDOFFILE
+
+      - name: Write src/index.css
+        run: |
+          cat > src/index.css << 'ENDOFFILE'
+          @tailwind base;
+          @tailwind components;
+          @tailwind utilities;
+          ENDOFFILE
+
+      - name: Write src/main.tsx
+        run: |
+          cat > src/main.tsx << 'ENDOFFILE'
+          import { StrictMode } from 'react';
+          import { createRoot } from 'react-dom/client';
+          import App from './App.tsx';
+          import './index.css';
+          createRoot(document.getElementById('root')!).render(
+            <StrictMode><App /></StrictMode>
+          );
+          ENDOFFILE
+
+      - name: Write src/types/game.ts
+        run: |
+          cat > src/types/game.ts << 'ENDOFFILE'
+          export interface GameState {
+            id?: string;
+            userId: string;
+            food: number;
+            workers: number;
+            soldiers: number;
+            scouts: number;
+            workerLevel: number;
+            soldierLevel: number;
+            scoutLevel: number;
+            storageLevel: number;
+            tunnelLevel: number;
+            nurseryLevel: number;
+            researchLevel: number;
+            unlimitedCurrency: boolean;
+            lastSaveTime: Date;
+          }
+          ENDOFFILE
+
+      - name: Write src/lib/supabase.ts
+        run: |
+          cat > src/lib/supabase.ts << 'ENDOFFILE'
+          import { createClient } from '@supabase/supabase-js';
+          const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+          const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+          export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+          ENDOFFILE
+
+      - name: Write src/lib/gameLogic.ts
+        run: |
+          cat > src/lib/gameLogic.ts << 'ENDOFFILE'
+          import { GameState } from '../types/game';
+
+          export const GAME_CONFIG = {
+            WORKER_BASE_PRODUCTION: 1,
+            WORKER_BASE_COST: 10,
+            SOLDIER_BASE_COST: 50,
+            SCOUT_BASE_COST: 100,
+            UPGRADE_COST_MULTIPLIER: 1.5,
+            UPGRADE_EFFECT_MULTIPLIER: 1.2,
+            STRUCTURE_COST_MULTIPLIER: 2,
+            TICK_INTERVAL: 1000,
+            STORAGE_BASE_CAPACITY: 1000,
+            STORAGE_MULTIPLIER: 2,
+          };
+
+          export function calculateWorkerProduction(workers: number, level: number, researchLevel: number): number {
+            const baseProduction = GAME_CONFIG.WORKER_BASE_PRODUCTION;
+            const levelMultiplier = Math.pow(GAME_CONFIG.UPGRADE_EFFECT_MULTIPLIER, level - 1);
+            const researchBonus = 1 + (researchLevel - 1) * 0.1;
+            return workers * baseProduction * levelMultiplier * researchBonus;
+          }
+
+          export function calculateWorkerCost(currentWorkers: number): number {
+            return Math.floor(GAME_CONFIG.WORKER_BASE_COST * Math.pow(1.15, currentWorkers));
+          }
+
+          export function calculateSoldierCost(currentSoldiers: number): number {
+            return Math.floor(GAME_CONFIG.SOLDIER_BASE_COST * Math.pow(1.15, currentSoldiers));
+          }
+
+          export function calculateScoutCost(currentScouts: number): number {
+            return Math.floor(GAME_CONFIG.SCOUT_BASE_COST * Math.pow(1.15, currentScouts));
+          }
+
+          export function calculateUpgradeCost(baseLevel: number, type: 'ant' | 'structure'): number {
+            const multiplier = type === 'ant' ? GAME_CONFIG.UPGRADE_COST_MULTIPLIER : GAME_CONFIG.STRUCTURE_COST_MULTIPLIER;
+            return Math.floor(100 * Math.pow(multiplier, baseLevel));
+          }
+
+          export function calculateStorageCapacity(level: number): number {
+            return Math.floor(GAME_CONFIG.STORAGE_BASE_CAPACITY * Math.pow(GAME_CONFIG.STORAGE_MULTIPLIER, level - 1));
+          }
+
+          export function calculateOfflineProgress(state: GameState, currentTime: Date): number {
+            const timeDiff = currentTime.getTime() - new Date(state.lastSaveTime).getTime();
+            const secondsPassed = timeDiff / 1000;
+            const productionPerSecond = calculateWorkerProduction(state.workers, state.workerLevel, state.researchLevel);
+            const maxStorage = calculateStorageCapacity(state.storageLevel);
+            const totalProduced = Math.floor(productionPerSecond * secondsPassed);
+            return Math.min(totalProduced, maxStorage - state.food);
+          }
+
+          export function createInitialGameState(userId: string): GameState {
+            return {
+              userId,
+              food: 100,
+              workers: 5,
+              soldiers: 0,
+              scouts: 0,
+              workerLevel: 1,
+              soldierLevel: 1,
+              scoutLevel: 1,
+              storageLevel: 1,
+              tunnelLevel: 1,
+              nurseryLevel: 1,
+              researchLevel: 1,
+              unlimitedCurrency: false,
+              lastSaveTime: new Date(),
+            };
+          }
+          ENDOFFILE
+
+      - name: Write src/hooks/useGameState.ts
+        run: |
+          cat > src/hooks/useGameState.ts << 'ENDOFFILE'
+          import { useState, useEffect, useCallback } from 'react';
+          import { GameState } from '../types/game';
+          import { supabase } from '../lib/supabase';
+          import {
+            createInitialGameState,
+            calculateOfflineProgress,
+            calculateWorkerProduction,
+            calculateWorkerCost,
+            calculateSoldierCost,
+            calculateScoutCost,
+            calculateUpgradeCost,
+            calculateStorageCapacity,
+            GAME_CONFIG,
+          } from '../lib/gameLogic';
+
+          export function useGameState() {
+            const [gameState, setGameState] = useState<GameState | null>(null);
+            const [loading, setLoading] = useState(true);
+            const [userId, setUserId] = useState<string>('');
+
+            useEffect(() => { loadGame(); }, []);
+
+            useEffect(() => {
+              if (!gameState) return;
+              const interval = setInterval(() => {
+                setGameState((prevState) => {
+                  if (!prevState) return null;
+                  const production = calculateWorkerProduction(prevState.workers, prevState.workerLevel, prevState.researchLevel);
+                  const maxStorage = calculateStorageCapacity(prevState.storageLevel);
+                  const newFood = Math.min(prevState.food + production, maxStorage);
+                  return { ...prevState, food: newFood };
+                });
+              }, GAME_CONFIG.TICK_INTERVAL);
+              return () => clearInterval(interval);
+            }, [gameState]);
+
+            useEffect(() => {
+              if (!gameState) return;
+              const saveInterval = setInterval(() => { saveGame(); }, 5000);
+              return () => clearInterval(saveInterval);
+            }, [gameState]);
+
+            const loadGame = useCallback(async () => {
+              setLoading(true);
+              let storedUserId = localStorage.getItem('antColonyUserId');
+              if (!storedUserId) {
+                storedUserId = `player_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+                localStorage.setItem('antColonyUserId', storedUserId);
+              }
+              setUserId(storedUserId);
+              try {
+                const { data, error } = await supabase
+                  .from('game_saves').select('*').eq('user_id', storedUserId).maybeSingle();
+                if (data) {
+                  const loadedState: GameState = {
+                    id: data.id, userId: data.user_id, food: Number(data.food),
+                    workers: data.workers, soldiers: data.soldiers, scouts: data.scouts,
+                    workerLevel: data.worker_level, soldierLevel: data.soldier_level,
+                    scoutLevel: data.scout_level, storageLevel: data.storage_level,
+                    tunnelLevel: data.tunnel_level, nurseryLevel: data.nursery_level,
+                    researchLevel: data.research_level, unlimitedCurrency: data.unlimited_currency,
+                    lastSaveTime: new Date(data.last_save_time),
+                  };
+                  loadedState.food += calculateOfflineProgress(loadedState, new Date());
+                  setGameState(loadedState);
+                } else {
+                  const newState = createInitialGameState(storedUserId);
+                  setGameState(newState);
+                  await saveGameState(newState);
+                }
+              } catch (error) {
+                const newState = createInitialGameState(storedUserId);
+                setGameState(newState);
+              }
+              setLoading(false);
+            }, []);
+
+            const saveGameState = async (state: GameState) => {
+              try {
+                const saveData = {
+                  user_id: state.userId, food: state.food.toString(),
+                  workers: state.workers, soldiers: state.soldiers, scouts: state.scouts,
+                  worker_level: state.workerLevel, soldier_level: state.soldierLevel,
+                  scout_level: state.scoutLevel, storage_level: state.storageLevel,
+                  tunnel_level: state.tunnelLevel, nursery_level: state.nurseryLevel,
+                  research_level: state.researchLevel, unlimited_currency: state.unlimitedCurrency,
+                  last_save_time: new Date().toISOString(), updated_at: new Date().toISOString(),
+                };
+                await supabase.from('game_saves').upsert(saveData, { onConflict: 'user_id' });
+              } catch (error) { console.error('Error saving game:', error); }
+            };
+
+            const saveGame = useCallback(() => {
+              if (gameState) {
+                const updatedState = { ...gameState, lastSaveTime: new Date() };
+                setGameState(updatedState);
+                saveGameState(updatedState);
+              }
+            }, [gameState]);
+
+            const buyWorker = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateWorkerCost(gameState.workers);
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, workers: gameState.workers + 1 });
+              }
+            }, [gameState]);
+
+            const buySoldier = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateSoldierCost(gameState.soldiers);
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, soldiers: gameState.soldiers + 1 });
+              }
+            }, [gameState]);
+
+            const buyScout = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateScoutCost(gameState.scouts);
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, scouts: gameState.scouts + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeWorkers = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.workerLevel, 'ant');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, workerLevel: gameState.workerLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeSoldiers = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.soldierLevel, 'ant');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, soldierLevel: gameState.soldierLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeScouts = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.scoutLevel, 'ant');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, scoutLevel: gameState.scoutLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeStorage = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.storageLevel, 'structure');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, storageLevel: gameState.storageLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeTunnel = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.tunnelLevel, 'structure');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, tunnelLevel: gameState.tunnelLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeNursery = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.nurseryLevel, 'structure');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, nurseryLevel: gameState.nurseryLevel + 1 });
+              }
+            }, [gameState]);
+
+            const upgradeResearch = useCallback(() => {
+              if (!gameState) return;
+              const cost = calculateUpgradeCost(gameState.researchLevel, 'structure');
+              if (gameState.food >= cost || gameState.unlimitedCurrency) {
+                setGameState({ ...gameState, food: gameState.unlimitedCurrency ? gameState.food : gameState.food - cost, researchLevel: gameState.researchLevel + 1 });
+              }
+            }, [gameState]);
+
+            const toggleUnlimitedCurrency = useCallback(() => {
+              if (!gameState) return;
+              setGameState({ ...gameState, unlimitedCurrency: !gameState.unlimitedCurrency });
+            }, [gameState]);
+
+            const resetGame = useCallback(async () => {
+              if (!userId) return;
+              const newState = createInitialGameState(userId);
+              setGameState(newState);
+              await saveGameState(newState);
+            }, [userId]);
+
+            return {
+              gameState, loading, buyWorker, buySoldier, buyScout,
+              upgradeWorkers, upgradeSoldiers, upgradeScouts,
+              upgradeStorage, upgradeTunnel, upgradeNursery, upgradeResearch,
+              toggleUnlimitedCurrency, resetGame, saveGame,
+            };
+          }
+          ENDOFFILE
+
+      - name: Write src/components/AntCard.tsx
+        run: |
+          cat > src/components/AntCard.tsx << 'ENDOFFILE'
+          import { Plus, TrendingUp } from 'lucide-react';
+
+          interface AntCardProps {
+            name: string; description: string; count: number; level: number;
+            buyCost: number; upgradeCost: number; icon: string;
+            onBuy: () => void; onUpgrade: () => void;
+            canAfford: boolean; canAffordUpgrade: boolean; unlimitedCurrency: boolean;
+          }
+
+          export function AntCard({ name, description, count, level, buyCost, upgradeCost, icon, onBuy, onUpgrade, canAfford, canAffordUpgrade, unlimitedCurrency }: AntCardProps) {
+            return (
+              <div className="bg-white rounded-xl shadow-lg p-5 hover:shadow-xl transition-shadow">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="text-4xl">{icon}</div>
+                    <div>
+                      <h3 className="text-lg font-bold text-gray-800">{name}</h3>
+                      <p className="text-sm text-gray-600">{description}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-xs text-gray-500 mb-1">Count</div>
+                    <div className="text-xl font-bold text-gray-800">{count.toLocaleString()}</div>
+                  </div>
+                  <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="text-xs text-gray-500 mb-1">Level</div>
+                    <div className="text-xl font-bold text-blue-600">{level}</div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={onBuy} disabled={!canAfford && !unlimitedCurrency}
+                    className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${canAfford || unlimitedCurrency ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>
+                    <Plus className="w-4 h-4" /> Buy ({buyCost.toLocaleString()})
+                  </button>
+                  <button onClick={onUpgrade} disabled={!canAffordUpgrade && !unlimitedCurrency}
+                    className={`flex-1 py-2 px-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${canAffordUpgrade || unlimitedCurrency ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>
+                    <TrendingUp className="w-4 h-4" /> Upgrade ({upgradeCost.toLocaleString()})
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          ENDOFFILE
+
+      - name: Write src/components/StructureCard.tsx
+        run: |
+          cat > src/components/StructureCard.tsx << 'ENDOFFILE'
+          import { TrendingUp } from 'lucide-react';
+
+          interface StructureCardProps {
+            name: string; description: string; level: number; upgradeCost: number;
+            effect: string; icon: string; onUpgrade: () => void;
+            canAfford: boolean; unlimitedCurrency: boolean;
+          }
+
+          export function StructureCard({ name, description, level, upgradeCost, effect, icon, onUpgrade, canAfford, unlimitedCurrency }: StructureCardProps) {
+            return (
+              <div className="bg-white rounded-xl shadow-lg p-5 hover:shadow-xl transition-shadow">
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="text-4xl">{icon}</div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-gray-800">{name}</h3>
+                    <p className="text-sm text-gray-600">{description}</p>
+                  </div>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-3 mb-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs text-gray-500">Level</span>
+                    <span className="text-xl font-bold text-purple-600">{level}</span>
+                  </div>
+                  <div className="text-sm text-gray-700">{effect}</div>
+                </div>
+                <button onClick={onUpgrade} disabled={!canAfford && !unlimitedCurrency}
+                  className={`w-full py-2 px-4 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 ${canAfford || unlimitedCurrency ? 'bg-purple-500 hover:bg-purple-600 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>
+                  <TrendingUp className="w-4 h-4" /> Upgrade ({upgradeCost.toLocaleString()})
+                </button>
+              </div>
+            );
+          }
+          ENDOFFILE
+
+      - name: Write src/components/Header.tsx
+        run: |
+          cat > src/components/Header.tsx << 'ENDOFFILE'
+          import { GameState } from '../types/game';
+          import { calculateStorageCapacity, calculateWorkerProduction } from '../lib/gameLogic';
+          import { Save, RotateCcw, Coins } from 'lucide-react';
+
+          interface HeaderProps {
+            gameState: GameState; onSave: () => void; onReset: () => void; onToggleUnlimited: () => void;
+          }
+
+          export function Header({ gameState, onSave, onReset, onToggleUnlimited }: HeaderProps) {
+            const maxStorage = calculateStorageCapacity(gameState.storageLevel);
+            const productionRate = calculateWorkerProduction(gameState.workers, gameState.workerLevel, gameState.researchLevel);
+            return (
+              <header className="bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg">
+                <div className="max-w-7xl mx-auto px-4 py-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h1 className="text-3xl font-bold">Ant Colony: Unlimited Growth</h1>
+                    <div className="flex gap-2">
+                      <button onClick={onToggleUnlimited}
+                        className={`px-4 py-2 rounded-lg font-semibold transition-all flex items-center gap-2 ${gameState.unlimitedCurrency ? 'bg-yellow-400 text-amber-900 shadow-lg scale-105' : 'bg-white/20 hover:bg-white/30'}`}>
+                        <Coins className="w-4 h-4" />{gameState.unlimitedCurrency ? 'Unlimited ON' : 'Unlimited OFF'}
+                      </button>
+                      <button onClick={onSave} className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg font-semibold transition-colors flex items-center gap-2">
+                        <Save className="w-4 h-4" />Save
+                      </button>
+                      <button onClick={onReset} className="px-4 py-2 bg-red-500/80 hover:bg-red-600 rounded-lg font-semibold transition-colors flex items-center gap-2">
+                        <RotateCcw className="w-4 h-4" />Reset
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3">
+                      <div className="text-sm opacity-90">Food</div>
+                      <div className="text-2xl font-bold">{Math.floor(gameState.food).toLocaleString()}</div>
+                      <div className="text-xs opacity-75">Max: {maxStorage.toLocaleString()}</div>
+                    </div>
+                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3">
+                      <div className="text-sm opacity-90">Production Rate</div>
+                      <div className="text-2xl font-bold">+{productionRate.toFixed(1)}/s</div>
+                      <div className="text-xs opacity-75">Food per second</div>
+                    </div>
+                    <div className="bg-white/10 backdrop-blur-sm rounded-lg p-3">
+                      <div className="text-sm opacity-90">Total Ants</div>
+                      <div className="text-2xl font-bold">{(gameState.workers + gameState.soldiers + gameState.scouts).toLocaleString()}</div>
+                      <div className="text-xs opacity-75">W: {gameState.workers} | S: {gameState.soldiers} | Sc: {gameState.scouts}</div>
+                    </div>
+                  </div>
+                </div>
+              </header>
+            );
+          }
+          ENDOFFILE
+
+      - name: Write src/components/ColonyView.tsx
+        run: |
+          cat > src/components/ColonyView.tsx << 'ENDOFFILE'
+          import { useEffect, useState } from 'react';
+          import { GameState } from '../types/game';
+
+          interface AntPosition { id: number; x: number; y: number; type: 'worker' | 'soldier' | 'scout'; angle: number; }
+
+          export function ColonyView({ gameState }: { gameState: GameState }) {
+            const [ants, setAnts] = useState<AntPosition[]>([]);
+
+            useEffect(() => {
+              const totalAnts = gameState.workers + gameState.soldiers + gameState.scouts;
+              const displayLimit = Math.min(totalAnts, 50);
+              const newAnts: AntPosition[] = [];
+              let id = 0;
+              const addAnts = (count: number, type: 'worker' | 'soldier' | 'scout') => {
+                for (let i = 0; i < count && id < displayLimit; i++) {
+                  newAnts.push({ id: id++, x: Math.random() * 100, y: Math.random() * 100, type, angle: Math.random() * 360 });
+                }
+              };
+              const workerRatio = gameState.workers / totalAnts;
+              const soldierRatio = gameState.soldiers / totalAnts;
+              addAnts(Math.floor(displayLimit * workerRatio), 'worker');
+              addAnts(Math.floor(displayLimit * soldierRatio), 'soldier');
+              addAnts(Math.floor(displayLimit * (gameState.scouts / totalAnts)), 'scout');
+              setAnts(newAnts);
+            }, [gameState.workers, gameState.soldiers, gameState.scouts]);
+
+            useEffect(() => {
+              const interval = setInterval(() => {
+                setAnts((prevAnts) => prevAnts.map((ant) => {
+                  let newAngle = ant.angle + (Math.random() - 0.5) * 30;
+                  let newX = ant.x + Math.cos((newAngle * Math.PI) / 180) * 2;
+                  let newY = ant.y + Math.sin((newAngle * Math.PI) / 180) * 2;
+                  if (newX < 0 || newX > 100) newAngle = 180 - newAngle;
+                  if (newY < 0 || newY > 100) newAngle = -newAngle;
+                  newX = Math.max(0, Math.min(100, newX));
+                  newY = Math.max(0, Math.min(100, newY));
+                  return { ...ant, x: newX, y: newY, angle: newAngle };
+                }));
+              }, 100);
+              return () => clearInterval(interval);
+            }, []);
+
+            const getAntColor = (type: string) => ({ worker: 'bg-orange-600', soldier: 'bg-red-700', scout: 'bg-blue-600' }[type] || 'bg-orange-600');
+            const getAntSize = (type: string) => ({ worker: 'w-2 h-2', soldier: 'w-3 h-3', scout: 'w-2.5 h-2.5' }[type] || 'w-2 h-2');
+
+            return (
+              <div className="bg-gradient-to-br from-amber-100 to-orange-100 rounded-xl shadow-lg p-6 relative overflow-hidden">
+                <div className="relative h-96">
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-24 h-24 bg-amber-800 rounded-full shadow-2xl flex items-center justify-center">
+                      <div className="text-white text-center"><div className="text-xs font-semibold">Colony</div><div className="text-xs">Entrance</div></div>
+                    </div>
+                  </div>
+                  {ants.map((ant) => (
+                    <div key={ant.id}
+                      className={`absolute ${getAntColor(ant.type)} ${getAntSize(ant.type)} rounded-full transition-all duration-100 shadow-sm`}
+                      style={{ left: `${ant.x}%`, top: `${ant.y}%`, transform: `translate(-50%, -50%) rotate(${ant.angle}deg)` }} />
+                  ))}
+                  <div className="absolute bottom-4 left-4 bg-white/80 backdrop-blur-sm rounded-lg p-3 shadow-md">
+                    <div className="text-sm font-semibold mb-2">Ant Types</div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 bg-orange-600 rounded-full"></div><span>Worker</span></div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 bg-red-700 rounded-full"></div><span>Soldier</span></div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 bg-blue-600 rounded-full"></div><span>Scout</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          ENDOFFILE
+
+      - name: Write src/App.tsx
+        run: |
+          cat > src/App.tsx << 'ENDOFFILE'
+          import { useGameState } from './hooks/useGameState';
+          import { calculateWorkerCost, calculateSoldierCost, calculateScoutCost, calculateUpgradeCost, calculateStorageCapacity } from './lib/gameLogic';
+          import { Header } from './components/Header';
+          import { ColonyView } from './components/ColonyView';
+          import { AntCard } from './components/AntCard';
+          import { StructureCard } from './components/StructureCard';
+
+          function App() {
+            const { gameState, loading, buyWorker, buySoldier, buyScout, upgradeWorkers, upgradeSoldiers, upgradeScouts, upgradeStorage, upgradeTunnel, upgradeNursery, upgradeResearch, toggleUnlimitedCurrency, resetGame, saveGame } = useGameState();
+
+            if (loading || !gameState) {
+              return (
+                <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 flex items-center justify-center">
+                  <div className="text-center"><div className="text-4xl mb-4">🐜</div><div className="text-xl font-semibold text-gray-700">Loading Colony...</div></div>
+                </div>
+              );
+            }
+
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
+                <Header gameState={gameState} onSave={saveGame} onReset={resetGame} onToggleUnlimited={toggleUnlimitedCurrency} />
+                <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+                  <ColonyView gameState={gameState} />
+                  <section>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-4">Ants</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <AntCard name="Worker Ants" description="Gather food for the colony" count={gameState.workers} level={gameState.workerLevel} buyCost={calculateWorkerCost(gameState.workers)} upgradeCost={calculateUpgradeCost(gameState.workerLevel, 'ant')} icon="🐜" onBuy={buyWorker} onUpgrade={upgradeWorkers} canAfford={gameState.food >= calculateWorkerCost(gameState.workers)} canAffordUpgrade={gameState.food >= calculateUpgradeCost(gameState.workerLevel, 'ant')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                      <AntCard name="Soldier Ants" description="Protect the colony" count={gameState.soldiers} level={gameState.soldierLevel} buyCost={calculateSoldierCost(gameState.soldiers)} upgradeCost={calculateUpgradeCost(gameState.soldierLevel, 'ant')} icon="⚔️" onBuy={buySoldier} onUpgrade={upgradeSoldiers} canAfford={gameState.food >= calculateSoldierCost(gameState.soldiers)} canAffordUpgrade={gameState.food >= calculateUpgradeCost(gameState.soldierLevel, 'ant')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                      <AntCard name="Scout Ants" description="Explore new territories" count={gameState.scouts} level={gameState.scoutLevel} buyCost={calculateScoutCost(gameState.scouts)} upgradeCost={calculateUpgradeCost(gameState.scoutLevel, 'ant')} icon="🔍" onBuy={buyScout} onUpgrade={upgradeScouts} canAfford={gameState.food >= calculateScoutCost(gameState.scouts)} canAffordUpgrade={gameState.food >= calculateUpgradeCost(gameState.scoutLevel, 'ant')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                    </div>
+                  </section>
+                  <section>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-4">Structures</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <StructureCard name="Storage" description="Increases food capacity" level={gameState.storageLevel} upgradeCost={calculateUpgradeCost(gameState.storageLevel, 'structure')} effect={`Capacity: ${calculateStorageCapacity(gameState.storageLevel).toLocaleString()}`} icon="📦" onUpgrade={upgradeStorage} canAfford={gameState.food >= calculateUpgradeCost(gameState.storageLevel, 'structure')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                      <StructureCard name="Tunnels" description="Expand your territory" level={gameState.tunnelLevel} upgradeCost={calculateUpgradeCost(gameState.tunnelLevel, 'structure')} effect={`Network Level: ${gameState.tunnelLevel}`} icon="🌐" onUpgrade={upgradeTunnel} canAfford={gameState.food >= calculateUpgradeCost(gameState.tunnelLevel, 'structure')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                      <StructureCard name="Nursery" description="Faster ant production" level={gameState.nurseryLevel} upgradeCost={calculateUpgradeCost(gameState.nurseryLevel, 'structure')} effect={`Production Boost: ${gameState.nurseryLevel}x`} icon="🥚" onUpgrade={upgradeNursery} canAfford={gameState.food >= calculateUpgradeCost(gameState.nurseryLevel, 'structure')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                      <StructureCard name="Research" description="Improve efficiency" level={gameState.researchLevel} upgradeCost={calculateUpgradeCost(gameState.researchLevel, 'structure')} effect={`Efficiency: +${((gameState.researchLevel - 1) * 10).toFixed(0)}%`} icon="🔬" onUpgrade={upgradeResearch} canAfford={gameState.food >= calculateUpgradeCost(gameState.researchLevel, 'structure')} unlimitedCurrency={gameState.unlimitedCurrency} />
+                    </div>
+                  </section>
+                </main>
+              </div>
+            );
+          }
+
+          export default App;
+          ENDOFFILE
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Capacitor
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ant-colony-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
